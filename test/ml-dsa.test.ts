@@ -1,7 +1,8 @@
 // AAuth requires every party to verify RS256 and ML-DSA-65 (RFC 9964, kty
 // AKP). Here the person server signs with ML-DSA-65 and the agent's cnf key
 // is RS256 with a 2048-bit key: getKey, readMessage end to end (the presented
-// person token, the chain, the chained person token), the 2048-bit floor on
+// person token, the chain, the chained person token) and again with an
+// ML-DSA-65 (AKP) cnf key (@aauth/resource 3.2.0), the 2048-bit floor on
 // RSA request signatures (@hellocoop/httpsig, RFC 7518 §3.3), and a
 // revocation the PS signs with its ML-DSA-65 key (jwks_uri scheme). ML-DSA
 // needs the webcrypto_modern_algorithms compatibility flag (wrangler.jsonc).
@@ -48,6 +49,25 @@ describe('an ML-DSA-65 person server and an RS256 agent key', () => {
     expect(body.text).toBe('post-quantum')
     expect(secret.seen.at(-1)).toBe(await ps.sub(BOB, SECRET))
     expect(secret.agentIds.at(-1)).toBe('aauth:read@decrypt.aauth.dev')
+  })
+
+  it('getKey and readMessage with an ML-DSA-65 (AKP) cnf.jwk: the requests are ML-DSA-65 too', async () => {
+    const carol = { handle: 'carol', email: 'carol@example.com' }
+    const pq = await new Agent(ps, carol, RESOURCE, undefined, 'ML-DSA-65').init()
+    const cnf = (decodeJwt(await ps.personToken(carol, pq.key)).cnf as { jwk: JsonWebKey & { pub?: string } }).jwk
+    expect(cnf).toMatchObject({ kty: 'AKP', alg: 'ML-DSA-65', pub: expect.any(String) })
+
+    const { status: keyStatus, body: key } = await pq.json<Key>('GET', '/key')
+    expect(keyStatus).toBe(200)
+    const jwe = await new CompactEncrypt(new TextEncoder().encode(JSON.stringify({ text: 'post-quantum cnf' })))
+      .setProtectedHeader({ alg: 'ECDH-ES', enc: 'A256GCM', kid: key.kid })
+      .encrypt(await importJWK(key.jwk as never, 'ECDH-ES'))
+    const id = 'msg_mldsa0000000000000002_000'
+    secret.inbox.set(id, { id, sub: await ps.sub(carol, SECRET), from: 'mailto:Alice@example.com', to: 'mailto:carol@example.com', jwe, state: 'new' })
+
+    const { status, body } = await pq.json<{ text: string }>('POST', '/read', { body: { id, resource: SECRET } })
+    expect(status).toBe(200)
+    expect(body.text).toBe('post-quantum cnf')
   })
 
   it('refuses an RS256 request signature made with a 1024-bit key', async () => {
