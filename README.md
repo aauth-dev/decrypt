@@ -65,8 +65,16 @@ npx wrangler kv namespace create my-decrypt-revocation   # its id is the REVOCAT
 npm run generate-kek | npx wrangler secret put KEK
 npm run generate-key | npx wrangler secret put SIGNING_KEY
 npm run generate-key | npx wrangler secret put AGENT_KEY
+npm run --silent generate-ml-dsa-key | npx wrangler secret put SIGNING_KEY_ML_DSA_65   # optional, Node 24.7+
 npx wrangler deploy                              # set your own route / custom domain in wrangler.jsonc
 ```
+
+`SIGNING_KEY` and `AGENT_KEY` are Ed25519 private JWKs. `SIGNING_KEY` signs the agent token this
+service presents to the Person Server on a call chain and is published at `/.well-known/jwks.json`;
+`AGENT_KEY` signs the requests and is `cnf` in that token. With `SIGNING_KEY_ML_DSA_65` (an ML-DSA-65
+private JWK, RFC 9964 `kty: "AKP"`) the agent token is signed with ML-DSA-65 and both keys are
+published. The Person Server has to accept ML-DSA-65 (the Hellō person servers do). `AGENT_KEY`
+stays Ed25519.
 
 Set `ORIGIN` and `DEFAULT_RESOURCE` in `wrangler.jsonc`. Then tell your messaging service to use it:
 at secret.agent.coop, `setServices {read_service: "https://<your host>"}`. The person approves that
