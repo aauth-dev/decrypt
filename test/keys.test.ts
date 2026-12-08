@@ -25,6 +25,14 @@ describe('public surface', () => {
     const meta = (await (await SELF.fetch(`${RESOURCE}/.well-known/aauth-resource.json`)).json()) as Record<string, unknown>
     expect(meta).toMatchObject({ issuer: RESOURCE, name: new URL(RESOURCE).host, access_mode: 'person-token' })
   })
+  it('both documents list ML-DSA-65 first in accept_signature_algs', async () => {
+    // A person server signs this service's tokens, and its requests here, with
+    // ML-DSA-65 only when the list names it. One list per server.
+    for (const dwk of ['aauth-resource.json', 'aauth-agent.json']) {
+      const doc = (await (await SELF.fetch(`${RESOURCE}/.well-known/${dwk}`)).json()) as { accept_signature_algs?: string[] }
+      expect(doc.accept_signature_algs).toEqual(['ML-DSA-65', 'RS256', 'Ed25519', 'ES256'])
+    }
+  })
   it('OpenAPI is the operations of 7a: readMessage, getKey, rotateKey, getKeys; getMessage and decryptEnvelope are gone', async () => {
     const spec = (await (await SELF.fetch(`${RESOURCE}/openapi.json`)).json()) as { paths: Record<string, Record<string, { operationId: string; requestBody?: { content: Record<string, { schema: { required?: string[]; properties: Record<string, { description: string }> } }> } }>> }
     const ops = Object.entries(spec.paths).flatMap(([path, item]) => Object.entries(item).map(([m, op]) => `${op.operationId} ${m.toUpperCase()} ${path}`))
