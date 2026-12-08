@@ -18,6 +18,16 @@ import { emitVerifyFailed } from './events'
 import { revocationStore } from './revocation'
 import type { HonoEnv } from './types'
 
+// Signature algorithms this server verifies, in order of preference (AAuth
+// §Server Metadata, accept_signature_algs). One list for the server, in
+// aauth-resource.json and aauth-agent.json. verifyToken (jose) verifies each
+// of them on person and auth tokens, and httpsig verify() on the request
+// signature here and in revocation.ts; neither is given an algorithm list.
+// A person server reads the list to choose how it signs the tokens it issues
+// for this service and its own requests to it: the Hellō Wallet signs with
+// ML-DSA-65 only for a recipient that lists it, and with Ed25519 otherwise.
+export const ACCEPT_SIGNATURE_ALGS = ['ML-DSA-65', 'RS256', 'Ed25519', 'ES256']
+
 const MAX_BODY = 65_536 // request bodies here are {id, resource}
 
 const personTokenHeaders = () => ({

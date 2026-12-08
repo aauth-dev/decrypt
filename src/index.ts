@@ -5,7 +5,7 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { cachedDocument } from './cached-document'
-import { requireIdentity } from './auth'
+import { ACCEPT_SIGNATURE_ALGS, requireIdentity } from './auth'
 import { getPublicJWK } from './crypto'
 import { emit, emitBackground } from './events'
 import { agentDocument } from './agent-identity'
@@ -44,6 +44,7 @@ app.get('/.well-known/aauth-resource.json', (c) => {
     llms_txt: `${origin}/llms.txt`,
     // Where the person server that issued a token for this service revokes it (revocation.ts).
     revocation_endpoint: `${origin}/aauth/revoke`,
+    accept_signature_algs: ACCEPT_SIGNATURE_ALGS,
   })
 })
 // This service is an intermediary toward the messaging service (readMessage,
