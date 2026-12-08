@@ -6,7 +6,7 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { cachedDocument } from './cached-document'
 import { ACCEPT_SIGNATURE_ALGS, requireIdentity } from './auth'
-import { getPublicJWK } from './crypto'
+import { publishedKeys } from './crypto'
 import { emit, emitBackground } from './events'
 import { agentDocument } from './agent-identity'
 import { currentKey, listKeys, mintKey, publicRecord } from './keys'
@@ -50,7 +50,7 @@ app.get('/.well-known/aauth-resource.json', (c) => {
 // This service is an intermediary toward the messaging service (readMessage,
 // rotateKey). A PS verifies the agent token against jwks_uri.
 app.get('/.well-known/aauth-agent.json', (c) => c.json(agentDocument(c.env.ORIGIN)))
-app.get('/.well-known/jwks.json', async (c) => c.json({ keys: [await getPublicJWK(c.env.SIGNING_KEY)] }))
+app.get('/.well-known/jwks.json', async (c) => c.json({ keys: await publishedKeys(c.env) }))
 app.get('/openapi.json', (c) => cachedDocument(c, openapi(c.env)))
 app.get('/health', (c) => c.json({ status: 'ok', service: c.env.SERVICE }))
 

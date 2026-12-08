@@ -14,6 +14,7 @@ AGENT=$(curl -sf "$BASE/.well-known/aauth-agent.json")
 check "aauth-agent.json issuer matches origin and names the jwks" "$(echo "$AGENT" | jq -e --arg b "$BASE" '.issuer == $b and .jwks_uri == ($b + "/.well-known/jwks.json") and (.name | length > 0)' >/dev/null 2>&1 && echo true || echo false)"
 JWKS=$(curl -sf "$BASE/.well-known/jwks.json")
 check "jwks key is Ed25519, no private material" "$(echo "$JWKS" | jq -e '.keys[0].crv == "Ed25519" and .keys[0].alg == "Ed25519" and .keys[0].d == null' >/dev/null 2>&1 && echo true || echo false)"
+check "no jwks key carries private material (d, priv)" "$(echo "$JWKS" | jq -e 'all(.keys[]; .d == null and .priv == null)' >/dev/null 2>&1 && echo true || echo false)"
 SPEC=$(curl -sf "$BASE/openapi.json")
 check "openapi lists getKey, rotateKey, readMessage" "$(echo "$SPEC" | jq -e '.paths["/key"].get.operationId == "getKey" and .paths["/key"].post.operationId == "rotateKey" and .paths["/read"].post.operationId == "readMessage"' >/dev/null 2>&1 && echo true || echo false)"
 for p in / /privacy /robots.txt /llms.txt /sitemap.xml /health; do check "GET $p is 200" "$([ "$(code "$BASE$p")" = "200" ] && echo true || echo false)"; done
