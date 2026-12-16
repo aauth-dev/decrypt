@@ -64,17 +64,18 @@ npx wrangler d1 migrations apply DB --remote
 npx wrangler kv namespace create my-decrypt-revocation   # its id is the REVOCATION binding in wrangler.jsonc
 npm run generate-kek | npx wrangler secret put KEK
 npm run generate-key | npx wrangler secret put SIGNING_KEY
-npm run generate-key | npx wrangler secret put AGENT_KEY
+node scripts/generate-agent-key.mjs | npx wrangler secret put AGENT_KEY
 npm run --silent generate-ml-dsa-key | npx wrangler secret put SIGNING_KEY_ML_DSA_65   # optional, Node 24.7+
 npx wrangler deploy                              # set your own route / custom domain in wrangler.jsonc
 ```
 
-`SIGNING_KEY` and `AGENT_KEY` are Ed25519 private JWKs. `SIGNING_KEY` signs the agent token this
-service presents to the Person Server on a call chain and is published at `/.well-known/jwks.json`;
-`AGENT_KEY` signs the requests and is `cnf` in that token. With `SIGNING_KEY_ML_DSA_65` (an ML-DSA-65
-private JWK, RFC 9964 `kty: "AKP"`) the agent token is signed with ML-DSA-65 and both keys are
-published. The Person Server has to accept ML-DSA-65 (the Hellō person servers do). `AGENT_KEY`
-stays Ed25519.
+`SIGNING_KEY` is an Ed25519 private JWK. It signs the agent token this service presents to the
+Person Server on a call chain and is published at `/.well-known/jwks.json`. `AGENT_KEY` is an RS256
+private JWK with a 2048-bit modulus. It signs the requests and is `cnf` in that token; only `kty`,
+`alg`, `n` and `e` go into `cnf`. An Ed25519 `AGENT_KEY` still works until it is replaced. With
+`SIGNING_KEY_ML_DSA_65` (an ML-DSA-65 private JWK, RFC 9964 `kty: "AKP"`) the agent token is signed
+with ML-DSA-65 and both keys are published. The Person Server has to accept ML-DSA-65 (the Hellō
+person servers do).
 
 Set `ORIGIN` and `DEFAULT_RESOURCE` in `wrangler.jsonc`. Then tell your messaging service to use it:
 at secret.agent.coop, `setServices {read_service: "https://<your host>"}`. The person approves that
